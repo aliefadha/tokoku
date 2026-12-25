@@ -1,0 +1,29 @@
+#!/bin/sh
+# Checks that a commit message follows Conventional Commits:
+#   type: description   (type!: for a breaking change)
+# Git passes the path of the message file. The CI workflow runs this script too.
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+
+# The header is the first line that is neither blank nor a git comment.
+header=$(grep -v -e '^#' -e '^[[:space:]]*$' "$1" | head -n 1)
+
+# Messages git writes itself.
+case $header in
+	'Merge '* | 'Revert "'*) exit 0 ;;
+	# Allowed locally so autosquash works, but they must be squashed before merging.
+	'fixup! '* | 'squash! '* | 'amend! '*) [ -z "$CI" ] && exit 0 ;;
+esac
+
+if printf '%s\n' "$header" | grep -Eq "^($types)!?: [^[:space:]]"; then
+	exit 0
+fi
+
+cat >&2 <<EOF
+Not a Conventional Commit: "$header"
+
+Expected: type: description   (type!: for a breaking change, no scope)
+Types:    $(printf '%s' "$types" | sed 's/|/, /g')
+Example:  feat: add products endpoint
+EOF
+exit 1
