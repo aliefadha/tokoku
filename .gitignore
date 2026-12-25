@@ -3,3 +3,22 @@
 /.openidea/
 /learning/
 /CLAUDE.md
+
+# Secrets (commit .env.example instead)
+.env
+.env.*
+!.env.example
+
+# Go: build and test output
+/services/*/bin/
+/services/catalog/catalog
+*.exe
+*.test
+*.out
+
+# Logs
+*.log
+
+# OS and editors
+.DS_Store
+.idea/

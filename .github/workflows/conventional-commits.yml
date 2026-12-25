@@ -1,0 +1,45 @@
+name: Conventional Commits
+
+on:
+  pull_request:
+    # "edited" re-runs the check when the PR title changes.
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # GitHub can use the PR title as the commit message for squash merges.
+      - name: Check PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/message"
+          .githooks/commit-msg "$RUNNER_TEMP/message"
+
+      - name: Check commits
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          commits=$(git rev-list --no-merges --reverse "$BASE_SHA..$HEAD_SHA")
+          failed=0
+          for sha in $commits; do
+            git log -1 --format=%s "$sha" > "$RUNNER_TEMP/message"
+            if .githooks/commit-msg "$RUNNER_TEMP/message"; then
+              echo "ok   $(git log -1 --format='%h %s' "$sha")"
+            else
+              echo "FAIL $(git log -1 --format='%h %s' "$sha")"
+              failed=1
+            fi
+          done
+          exit "$failed"
