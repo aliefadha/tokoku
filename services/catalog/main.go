@@ -59,20 +59,8 @@ func main() {
 	})
 
 	mux.HandleFunc("GET /api/products", func(w http.ResponseWriter, r *http.Request) {
-		products := []Product{
-			{
-				ID:        1,
-				Name:      "T-Shirts",
-				Price:     100,
-				CostPrice: 75,
-			},
-			{
-				ID:        2,
-				Name:      "Bottle",
-				Price:     250,
-				CostPrice: 225,
-			},
-		}
+		// TODO: placeholder until ENG-41/ENG-46
+		products := []Product{}
 		log.Println("GET /api/products")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)

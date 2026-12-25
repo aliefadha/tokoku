@@ -9,5 +9,7 @@
 <ul>
 	{#each data.products as product (product.id)}
 		<li>{product.name}: {product.price}</li>
+	{:else}
+		<p>Coming soon!</p>
 	{/each}
 </ul>
