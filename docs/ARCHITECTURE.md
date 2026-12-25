@@ -24,15 +24,38 @@ The system has two kinds of users:
 ```mermaid
 flowchart LR
     B[Browser] --> W["SvelteKit web app<br/>storefront + admin<br/>:5173"]
-    W -->|"HTTP, server side"| C["catalog service<br/>Go :8080"]
-    C --> DB[("tokoku_catalog<br/>PostgreSQL")]
+
+    subgraph services["Go services"]
+        C["catalog<br/>:8080"]
+        I["identity"]
+        V["inventory"]
+        O["ordering"]
+        P["payment"]
+        N["notification"]
+    end
+
+    W -->|"HTTP, server side"| C
+    W -.-> I & V & O & P
+
+    C --> CDB[("tokoku_catalog")]
+    I -.-> IDB[("tokoku_identity")]
+    V -.-> VDB[("tokoku_inventory")]
+    O -.-> ODB[("tokoku_ordering")]
+    P -.-> PDB[("tokoku_payment")]
+    P -.-> GW["Payment gateway<br/>to be decided"]
+    N -.-> EM["Email provider<br/>to be decided"]
+
+    classDef planned stroke-dasharray: 5 5
+    class I,V,O,P,N,IDB,VDB,ODB,PDB,GW,EM planned
 ```
+
+**Solid** boxes and lines exist today; **dashed** ones are planned. Each service owns its database, and no service reads another's. How services talk to each other (HTTP, gRPC or events) is not decided yet (§11), so the diagram shows no service-to-service lines; the notification service will be triggered by ordering once that is decided.
 
 - The browser only talks to the **SvelteKit app**. SvelteKit calls the Go services **from the server**, so services are never exposed to the internet, need no CORS setup, and secrets never reach the browser.
 - Each backend capability is a **Go microservice** with **its own PostgreSQL database**.
 - When a service is down, the web app degrades gracefully: the storefront shows a friendly error page and the admin area shows the service as unavailable, instead of crashing.
 
-Today only the `catalog` service exists, as a skeleton with a health check. Other services are added when the issue that needs them starts (see §5).
+Today only the `catalog` service exists, as a skeleton with a health check. Each other service is added when the issue that needs it starts (see §5).
 
 ## 3. Tech stack
 
